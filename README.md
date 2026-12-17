@@ -1,154 +1,255 @@
 # Lendly
 
-A peer-to-peer community resource sharing web application for borrowing and lending everyday items within a campus or residential community.
-**Deployed URL:** Not yet deployed to a public host (verified locally against hosted Supabase PostgreSQL; see Section 11).
+Lendly is a community lending app. People lend items they rarely use, such as a drill, a tent or a calculator, to neighbours and peers who need them for a day or a weekend. It is peer-to-peer and free, and each community (a hostel, a campus, a residential society) sees its own listings by default.
 
-## 2. The Problem
+**Live app:** [https://lendly-b4uf.onrender.com/](https://lendly-b4uf.onrender.com/)
 
-Households and students own items they rarely use—such as a drill used under an hour a year, a camping tent, or a scientific calculator—while peers nearby need those exact items for a day or weekend. Without a local directory or structure, people default to buying new. The core barriers to peer-to-peer sharing are trust between strangers, fear of damage or loss, discovery of who owns what nearby, coordination hassle, double-booking on dates, and the cold-start problem of an empty catalog.
+## The problem
 
-## 3. Who It Is For and How It Works
+Most of us own things we barely use. A drill is used for less than an hour a year, while someone nearby needs exactly that for one afternoon. Buying is wasteful, and there is no easy, trusted way to find out who nearby owns one and how to borrow it.
 
-**Lenders** are item owners who want low effort, control over who borrows, and social recognition. **Borrowers** are peers who need an item briefly and want fast discovery and fair return records.
-The model is pure peer-to-peer, free lending (no money moves through the platform), scoped by default to a user's community (e.g., `Hostel A`, `Green Residency`).
+Sharing between people who barely know each other runs into the same barriers:
 
-1. Lender lists an item in under a minute.
-2. Borrower searches or filters and requests specific dates.
-3. Lender reviews the borrower's trust card and approves or declines.
-4. On approval, phone numbers are revealed to both parties to coordinate pickup.
-5. Lender marks the item handed over (with optional condition note) and later returned (with optional condition note).
-6. Both parties can leave a 1-to-5 star review after return.
+- **Trust:** will they take care of it, and will it come back?
+- **Fear of damage or loss:** one bad experience and the owner stops lending.
+- **Discovery:** nobody knows who owns what nearby.
+- **Coordination:** agreeing on dates, pickup and return takes effort.
+- **Double-booking:** two people expecting the same item on the same days.
+- **Empty catalogue:** nobody joins an app with nothing in it.
 
-## 4. Features Implemented
+Lendly is built around these barriers.
 
-| Feature | What it does | Problem it addresses |
+## How it works
+
+There are two kinds of users:
+
+- **Lenders** own the items. They want low effort and control over who borrows.
+- **Borrowers** need an item briefly. They want to find it fast and know what to expect.
+
+1. The lender lists an item in under a minute.
+2. The borrower searches or filters and requests specific dates.
+3. The lender sees the borrower's rating and history, then approves or declines.
+4. Once approved, phone numbers are revealed to both sides to arrange pickup.
+5. The lender marks the item handed over and later returned, with optional condition notes.
+6. Both sides leave a 1 to 5 star review.
+
+## Features
+
+| Feature | What it does | Barrier it addresses |
 | --- | --- | --- |
-| Auth & community scoping | Signup/login with email, password, phone, and community; browse defaults to user's community with an all-communities toggle | Discovery, cold start |
-| Item listing & toggle | Create, edit, and activate/deactivate items with category, condition note, and image URL | Low-effort supply, inventory accuracy |
-| Browse & search | Text search over title/description, category chips, availability badge (`Available` / `On loan`), 24-item pagination | Discovery |
-| Borrow requests | Date picker (up to 14 days) and optional message; shows blocked dates on item detail | Coordination, double-booking |
-| Lender approval | One-click approve/decline from dashboard with borrower's trust card | Trust between strangers, fear of loss |
-| Overlap prevention | Rejects requests or approvals overlapping `approved`/`active` loans on the same item | Double-booking |
-| Contact reveal | Phone numbers hidden until `approved`, `active`, or `returned`, then shown to both parties | Coordination hassle, privacy |
-| Handover & return notes | Lender records state transitions with optional condition notes visible to both parties | Fear of damage, fairness at return |
-| Issue reporting | Either party can flag a problem on `approved`, `active`, or `returned` loans with a note | Accountability, dispute record |
-| Overdue highlighting | Computed red `Overdue` badge on both dashboards when `active` and `end_date < todayUTC` | Chasing returns |
-| Reviews & trust card | 1-to-5 star reviews after return; average rating and completed loan count shown on items, requests, and profiles | Trust, recognition without money |
-| Dashboard & profiles | Three-tab dashboard (`Requests for my items`, `My borrowings`, `My items`) and public profile pages | Workflow clarity |
+| Sign up and community | Email, password, phone and community; browsing defaults to your own community, with a toggle for all | Discovery, empty catalogue |
+| Item listings | Add, edit and switch items on or off, with category, condition note and photo link | Low-effort supply |
+| Browse and search | Text search, category filters, "Available" or "On loan" badges, paged results | Discovery |
+| Borrow requests | Pick dates (up to 14 days) and add a message; unavailable dates are shown on the item page | Coordination, double-booking |
+| Lender approval | Approve or decline in one click, with the borrower's rating and history shown | Trust, fear of loss |
+| No double-booking | Overlapping bookings on the same item are blocked | Double-booking |
+| Contact reveal | Phone numbers stay hidden until a request is approved, then show to both sides | Coordination, privacy |
+| Handover and return notes | Condition notes at handover and return, visible to both sides | Damage disputes, fairness |
+| Issue reporting | Either side can flag a problem on a loan with a note | Accountability |
+| Overdue highlighting | Late loans are marked "Overdue" on both dashboards | Chasing returns |
+| Reviews and trust card | Ratings and completed-loan counts appear on items, requests and profiles | Trust, recognition without money |
+| Dashboard and profiles | Tabs for requests on my items, my borrowings and my items; public profile pages | Clear workflow |
 
-## 5. Key Product Decisions and Trade-offs
+## Design decisions
 
-| Decision | Reason |
+| Decision | Why |
 | --- | --- |
-| Pure peer-to-peer, free lending | Removes payment/escrow complexity so the core loan workflow ships in v1 |
-| Contact reveal instead of chat | Real-time chat adds significant surface area; revealing phone numbers after approval solves coordination |
-| No deposits, payments, or ID/KYC in v1 | Not feasible within the MVP time window; mitigated by lender approval, condition notes, and public reviews |
-| Open signup with community field | Allows immediate onboarding without email-domain gating while scoping browse to a campus or society |
-| Lender approves every request | Lenders are the scarce side of the marketplace; explicit approval reduces perceived risk |
-| Reviews and ratings as trust signal | Provides social recognition for free lending and helps lenders vet strangers |
-| Plain SQL with `pg` instead of an ORM | Zero ORM setup cost; keeps queries explicit and transaction locking straightforward |
-| Modular monolith over microservices | Single deployable with clear module boundaries (`auth`, `items`, `loans`, `reviews`, `users`), easy to split later |
+| Peer-to-peer, free lending | Keeps the focus on discovery, trust and a smooth loan flow instead of payments |
+| Lender approves every request | Lenders are the scarcer side; control over who borrows keeps them lending |
+| Phone numbers revealed only after approval | Solves coordination without building chat, and protects privacy until both sides commit |
+| Ratings and reviews as the trust signal | Gives recognition for free lending and helps lenders judge strangers |
+| Community-scoped browsing | Items are nearby and people share a context, which helps trust |
+| Condition notes instead of deposits | Creates a shared record at handover and return without handling money |
 
-## 6. Architecture
+## Architecture
 
+```mermaid
+flowchart LR
+    U[Browser<br/>React + Tailwind] -->|JSON over HTTPS<br/>session cookie| API
+
+    subgraph API[Express API]
+        direction TB
+        A[auth]
+        I[items]
+        L[loans]
+        R[reviews]
+        P[users]
+    end
+
+    API -->|SQL| DB[(PostgreSQL)]
 ```
-[React + Vite + Tailwind Client]  --(cookie JWT / JSON)-->  [Express API (Modular Monolith)]  --(pg SQL)-->  [PostgreSQL]
-```
 
-| Module (`server/src/modules/`) | Responsibility |
+The API is a single deployable app split into five modules.
+
+| Module | Responsibility |
 | --- | --- |
-| `auth` | Signup, login, logout, `/me`, bcrypt hashing, JWT httpOnly cookie |
-| `items` | Item CRUD, text/category/community search, availability status, blocked dates |
-| `loans` | Loan state machine, transactional overlap check, contact reveal, issue reporting, overdue flag |
-| `reviews` | Post-return 1-to-5 star reviews, uniqueness enforcement |
-| `users` | Public profile and aggregated trust stats (average rating, review count, completed loans) |
+| `auth` | Sign up, login, logout, current user |
+| `items` | Listings, search, availability and blocked dates |
+| `loans` | The loan lifecycle, overlap checks, contact reveal, issue reports |
+| `reviews` | Reviews after return, one per person per loan |
+| `users` | Public profiles and trust stats (average rating, completed loans) |
 
-**Loan lifecycle (`loans/rules.js` & `loans/service.js`):**
-`requested` -> `approved` (lender) -> `active` (lender: handover) -> `returned` (lender: return).
-Side branches: `requested` -> `declined` (lender); `requested` or `approved` -> `cancelled` (borrower).
+### Loan lifecycle
 
-**Data model (`server/src/db/schema.sql`):**
-- `users(id, name, email, password_hash, phone, community, created_at)`
-- `items(id, owner_id -> users, title, category, description, condition_note, image_url, is_active, created_at)`
-- `loans(id, item_id -> items, borrower_id -> users, start_date, end_date, status, request_message, handover_note, return_note, issue_note, issue_reported_by -> users, issue_reported_at, created_at, updated_at)`
-- `reviews(id, loan_id -> loans, reviewer_id -> users, reviewee_id -> users, rating, comment, created_at, UNIQUE(loan_id, reviewer_id))`
+```mermaid
+stateDiagram-v2
+    [*] --> Requested: borrower requests
+    Requested --> Approved: lender approves
+    Requested --> Declined: lender declines
+    Requested --> Cancelled: borrower cancels
+    Approved --> Cancelled: borrower cancels
+    Approved --> Active: lender marks handed over
+    Active --> Returned: lender marks returned
+    Returned --> [*]: both sides review
+```
 
-**Concurrency-safe overlap check:**
-Overlap is checked at request time and re-checked inside `approveLoan` (`server/src/modules/loans/service.js`) within a `BEGIN`/`COMMIT` transaction that locks the item row (`SELECT id FROM items WHERE id = $1 FOR UPDATE`) before checking:
+An approval re-checks for overlapping bookings inside a database transaction, so two lenders' requests can never both be approved for the same dates. An active loan past its end date is shown as overdue.
+
+### Data model
+
+```mermaid
+erDiagram
+    USERS ||--o{ ITEMS : owns
+    USERS ||--o{ LOANS : borrows
+    ITEMS ||--o{ LOANS : "is lent in"
+    LOANS ||--o{ REVIEWS : receives
+    USERS ||--o{ REVIEWS : writes
+```
+
+### Database schema
+
 ```sql
-SELECT id FROM loans WHERE item_id = $1 AND id <> $2 AND status IN ('approved','active')
-  AND start_date <= $4::date AND end_date >= $3::date LIMIT 1
+CREATE TABLE users (
+  id            SERIAL PRIMARY KEY,
+  name          TEXT NOT NULL,
+  email         TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  phone         TEXT NOT NULL,
+  community     TEXT NOT NULL,
+  created_at    TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE items (
+  id             SERIAL PRIMARY KEY,
+  owner_id       INT NOT NULL REFERENCES users(id),
+  title          TEXT NOT NULL,
+  category       TEXT NOT NULL,
+  description    TEXT,
+  condition_note TEXT,
+  image_url      TEXT,
+  is_active      BOOLEAN DEFAULT true,
+  created_at     TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE loans (
+  id                SERIAL PRIMARY KEY,
+  item_id           INT NOT NULL REFERENCES items(id),
+  borrower_id       INT NOT NULL REFERENCES users(id),
+  start_date        DATE NOT NULL,
+  end_date          DATE NOT NULL,
+  status            TEXT NOT NULL CHECK (status IN
+                      ('requested','approved','active','returned','declined','cancelled')),
+  request_message   TEXT,
+  handover_note     TEXT,
+  return_note       TEXT,
+  issue_note        TEXT,
+  issue_reported_by INT REFERENCES users(id),
+  issue_reported_at TIMESTAMPTZ,
+  created_at        TIMESTAMPTZ DEFAULT now(),
+  updated_at        TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE reviews (
+  id          SERIAL PRIMARY KEY,
+  loan_id     INT NOT NULL REFERENCES loans(id),
+  reviewer_id INT NOT NULL REFERENCES users(id),
+  reviewee_id INT NOT NULL REFERENCES users(id),
+  rating      INT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment     TEXT,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  UNIQUE (loan_id, reviewer_id)
+);
+
+CREATE INDEX idx_items_owner     ON items(owner_id);
+CREATE INDEX idx_items_category  ON items(category);
+CREATE INDEX idx_loans_item      ON loans(item_id, status);
+CREATE INDEX idx_loans_borrower  ON loans(borrower_id);
+CREATE INDEX idx_reviews_reviewee ON reviews(reviewee_id);
 ```
 
-## 7. Engineering Quality
+Average ratings and completed-loan counts are calculated from these tables when needed, not stored. The full schema lives in `server/src/db/schema.sql`.
 
-- **Validation (`middleware/validate.js`, `loans/rules.js`):** Server-side checks on email format, password length (>= 6), category allowlist, UTC `YYYY-MM-DD` dates, max 14-day loan, and 500-char limits on messages/notes/comments.
-- **Authorisation:** Only the item owner can edit/deactivate items, approve, decline, mark handed over, or mark returned. Only the borrower can cancel. Only loan parties can view `/loans/:id` or report issues (`403` otherwise).
-- **Privacy:** `password_hash`, `email`, and `phone` are excluded from `/items` and `/users/:id`. Phone numbers appear in `/loans/:id` and `/loans/mine` only when status is `approved`, `active`, or `returned`.
-- **Auth & security:** Passwords hashed with `bcrypt` (10 rounds); JWT stored in an `httpOnly`, `sameSite` cookie; `express-rate-limit` (40 req/15 min) on `/auth/signup` and `/auth/login`; CORS restricted to `CLIENT_ORIGIN`; parameterised SQL throughout.
-- **Error handling:** Centralized `AppError` and error middleware returning `{ error: "message" }` without stack traces in production.
-- **Tests (`server/tests/loans.test.js`):** 7 unit tests via `node:test` covering date overlap, 14-day limit, role-based state transitions, overdue calculation, and contact reveal rules. Run with `cd server && npm test`.
+## Tech stack
 
-## 8. Edge Cases Handled
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, React Router 7, Tailwind CSS 4, Vite 6 |
+| Backend | Node.js, Express 4 (modular monolith), `pg` (plain SQL) |
+| Auth & Security | `bcrypt`, `jsonwebtoken` (httpOnly cookie), `cookie-parser`, `cors`, `express-rate-limit` |
+| Database | PostgreSQL (hosted on Supabase via Session Pooler) |
+| Testing | Built-in `node:test` and `node:assert/strict` |
+| Deployment | Single-service Node + static SPA on Render |
 
-- Own-item borrow requests rejected (`400`).
-- Past start dates, `end_date < start_date`, and loans > 14 days rejected (`400`).
-- Requests on inactive items rejected (`400`); deactivated items hidden from `/items`.
-- Overlapping `approved`/`active` bookings rejected (`409`); duplicate overlapping `requested` loans by the same borrower rejected (`409`).
-- Borrowers cannot cancel once status is `active` (`409`).
-- Reviews blocked until `returned` (`409`) and limited to one per reviewer per loan (`UNIQUE` constraint -> `409`).
-- Overdue status computed in UTC (`status === 'active' && end_date < todayUTC`) rather than stored.
+## Trust and safety
 
-## 9. User Experience
+- Lenders approve every request and see the borrower's history first.
+- Contact details stay private until approval.
+- Only the people in a loan can see it or act on it.
+- Condition notes and issue reports stay on the loan record for both sides.
 
-- **Mobile-first layout:** Responsive Tailwind grid and 44px minimum tap targets on navigation and action buttons.
-- **One-click dashboard actions:** Approve, decline, handover, return, and cancel directly from dashboard cards.
-- **Plain-language status:** Loan detail page explains current status, whose turn it is, and the next step.
-- **Clear empty states & errors:** Browse empty state suggests resetting filters or switching to all communities; API errors surface inline.
+## Rules the app enforces
 
-## 10. Known Limitations and Future Work
+- You cannot borrow your own item or an inactive one.
+- Dates must be today or later, in order, and no longer than 14 days.
+- Overlapping bookings on the same item are rejected.
+- A loan cannot be cancelled once it is active.
+- Reviews open only after return, one per person per loan.
 
-**Deliberately out of scope in v1:** In-app chat, email/SMS/push notifications, deposits/payments, real ID/KYC verification, image file upload/storage, geolocation/maps, admin moderation tools, and multi-language support. Also not yet deployed to a public Render/Vercel URL (only PostgreSQL is hosted).
+## Not included yet
 
-**Prioritised next steps (tied to trust and lender retention):**
-1. **Return reminders (email/SMS):** Reduce overdue loans and lender follow-up effort.
-2. **Photo-verified handover/return condition records:** Protect both parties in damage disputes.
-3. **Institutional email-domain verification or ID badge:** Increase trust when lending higher-value items.
-4. **Optional refundable deposits:** Enable lending of expensive electronics or tools without fear of loss.
+In-app chat, notifications, deposits, ID verification, photo uploads and maps are not part of this version.
 
-## 11. Setup and Running
+Planned next, in priority order:
 
-**Prerequisites:** Node.js 20+ (tested on v24.15.0) and a PostgreSQL database (hosted Neon/Supabase or local).
+1. **Return reminders** by email or SMS, to cut overdue loans.
+2. **Photo condition records** at handover and return, to settle damage questions.
+3. **Verified badges** through institutional email or ID, for higher-value items.
+4. **Optional deposits** for expensive items.
+
+## Setup and running
+
+**Prerequisites:** Node.js 20 or newer and a PostgreSQL database (hosted, such as Neon or Supabase, or local).
 
 ```bash
-git clone <repo-url>
-cd hopeful-faraday
+git clone https://github.com/jnDhruv/lendly
+cd lendly
 cd server && npm install
 cd ../client && npm install
 ```
 
-**Environment variables (`.env.example`):**
+**Environment variables** (copy `.env.example` to `.env`):
 
 | Variable | Description |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string (SSL enabled for non-localhost hosts) |
-| `JWT_SECRET` | Secret used to sign JWT session cookies |
-| `CLIENT_ORIGIN` | Allowed CORS origin (e.g. `http://localhost:5173`) |
-| `PORT` | Express server port (default `4000`) |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `JWT_SECRET` | Secret used to sign session cookies |
+| `CLIENT_ORIGIN` | Allowed front-end origin, e.g. `http://localhost:5173` |
+| `PORT` | API port (default `4000`) |
 
-**Database, run locally, and tests:**
+**Database, run and test:**
+
 ```bash
-cp .env.example .env          # fill in DATABASE_URL and JWT_SECRET
-cd server && npm run migrate  # creates tables and indexes
-cd server && npm run seed     # loads 4 users, 13 items, 4 loans, 4 reviews
-cd server && npm test         # runs 7 unit tests (node:test)
-cd server && npm run dev      # starts API on http://localhost:4000
-cd client && npm run dev      # starts Vite client on http://localhost:5173
+cd server && npm run migrate   # create tables and indexes
+cd server && npm run seed      # load sample users, items, loans and reviews
+cd server && npm run dev       # API on http://localhost:4000
+cd client && npm run dev       # app on http://localhost:5173
+cd server && npm test          # run the tests
 ```
 
-**Seeded test accounts (password for all: `demo1234`):**
-- `aarav@campus.edu` (`Hostel A`) — primary demo lender (has completed loans, 1 overdue loan, 1 pending request)
-- `priya@campus.edu` (`Hostel A`) — demo borrower
-- `rohan@campus.edu` (`Hostel B`), `neha@greenres.org` (`Green Residency`) — additional community users
+**Sample accounts** (password for all: `demo1234`):
 
-**Deployment:** Hosted PostgreSQL runs on Supabase (Session Pooler URI). To deploy the app as a single service on Render/Railway, run `cd client && npm run build` and `cd server && npm start` (Express serves `client/dist` automatically when present), set the environment variables above, and run `npm run migrate && npm run seed` once.
+- `aarav@campus.edu` (Hostel A): lender with completed loans, one overdue loan and one pending request
+- `priya@campus.edu` (Hostel A): borrower
+- `rohan@campus.edu` (Hostel B) and `neha@greenres.org` (Green Residency): other community members
+
+**Deployment:** build the client with `cd client && npm run build`, then run `cd server && npm start`. Express serves `client/dist` when it is present. Set the environment variables above and run `npm run migrate && npm run seed` once.
