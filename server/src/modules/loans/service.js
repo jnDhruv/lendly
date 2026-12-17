@@ -2,7 +2,7 @@ import { pool } from '../../db/pool.js';
 import { AppError } from '../../middleware/error.js';
 import { cleanString, todayUTC } from '../../middleware/validate.js';
 import { getTrustStats } from '../users/service.js';
-import { canRevealContact, canTransition, isLoanOverdue, validateRequestDates } from './rules.js';
+import { canRevealContact, canTransition, isLoanOverdue, toDateStr, validateRequestDates } from './rules.js';
 
 function formatLoanRow(row, today) {
   const reveal = canRevealContact(row);
@@ -21,8 +21,8 @@ function formatLoanRow(row, today) {
     borrower_name: row.borrower_name,
     borrower_community: row.borrower_community,
     borrower_phone: reveal ? row.borrower_phone : null,
-    start_date: String(row.start_date).slice(0, 10),
-    end_date: String(row.end_date).slice(0, 10),
+    start_date: toDateStr(row.start_date),
+    end_date: toDateStr(row.end_date),
     status: row.status,
     is_overdue: isLoanOverdue(row, today),
     request_message: row.request_message,

@@ -54,8 +54,13 @@ export function canTransition(loan, action, userId) {
   return { ok: true, to: rule.to };
 }
 
+export function toDateStr(val) {
+  if (val instanceof Date) return val.toISOString().slice(0, 10);
+  return String(val).slice(0, 10);
+}
+
 export function isLoanOverdue(loan, today = todayUTC()) {
-  return loan.status === 'active' && String(loan.end_date).slice(0, 10) < today;
+  return loan.status === 'active' && toDateStr(loan.end_date) < today;
 }
 
 export function canRevealContact(loan) {
