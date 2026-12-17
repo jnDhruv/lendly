@@ -24,11 +24,11 @@ app.get('/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.use(authRoutes);
-app.use(itemsRoutes);
-app.use(loansRoutes);
-app.use(reviewsRoutes);
-app.use(usersRoutes);
+app.use('/api', authRoutes);
+app.use('/api', itemsRoutes);
+app.use('/api', loansRoutes);
+app.use('/api', reviewsRoutes);
+app.use('/api', usersRoutes);
 
 // Serve built React frontend in production if present (simplifies single-service deploy)
 const clientDist = path.resolve(__dirname, '../../client/dist');
